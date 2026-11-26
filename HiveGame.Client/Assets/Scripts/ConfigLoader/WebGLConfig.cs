@@ -1,21 +1,31 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Xml;
 using UnityEngine;
 
 public class WebGlConfig
 {
+    private static string GetBaseUrl()
+    {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if (!string.IsNullOrEmpty(Application.absoluteURL) &&
+            Uri.TryCreate(Application.absoluteURL, UriKind.Absolute, out var uri))
+        {
+            return uri.GetLeftPart(UriPartial.Authority);
+        }
+#endif
+        return "http://localhost:7200";
+    }
+
     public static Dictionary<string, string> Datas
     {
         get
         {
-            var dic = new Dictionary<string, string>();
-            dic.Add("HttpServiceUrl", "http://localhost:7200/token/token");
-            dic.Add("MatchmakingHubUrl", "http://localhost:7200/matchmakinghub");
-            //dic.Add("HttpServiceUrl", "https://patriciothelion.bsite.net/token/token");
-            //dic.Add("MatchmakingHubUrl", "https://patriciothelion.bsite.net/matchmakinghub");
-            return dic;
+            var baseUrl = GetBaseUrl();
+            return new Dictionary<string, string>
+            {
+                { "HttpServiceUrl", $"{baseUrl}/token/token" },
+                { "MatchmakingHubUrl", $"{baseUrl}/matchmakinghub" }
+            };
         }
     }
 }

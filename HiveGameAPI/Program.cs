@@ -4,6 +4,7 @@ using HiveGame.BusinessLogic.Services;
 using HiveGame.BusinessLogic.Utils;
 using HiveGame.Hubs;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.OpenApi.Models;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
@@ -17,28 +18,7 @@ using HiveGame.Utils;
 
 var builder = WebApplication.CreateBuilder(args);
 
-
-// Configuration for CORS
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AllowOrigin", policy =>
-    policy.SetIsOriginAllowed(origin =>
-    {
-        return true;
-        // desktop client
-        if (string.IsNullOrEmpty(origin))
-        {
-            return true;
-        }
-        // web client
-        return origin == "http://localhost:59843";
-    })
-    .AllowAnyMethod()
-    .AllowAnyHeader()
-    .AllowCredentials());
-});
-
-//Logging
+// Logging
 builder.Services.AddLogging(
     x => x.AddLog4Net()
 );
@@ -168,10 +148,31 @@ app.UseSwagger();
 app.UseSwaggerUI(c =>
 {
     c.SwaggerEndpoint("/swagger/v1/swagger.json", "Sneaker API V1");
-    c.RoutePrefix = string.Empty;
+    c.RoutePrefix = "swagger";
 });
 
-app.UseCors("AllowOrigin");
+var contentTypeProvider = new FileExtensionContentTypeProvider();
+contentTypeProvider.Mappings[".data"] = "application/octet-stream";
+contentTypeProvider.Mappings[".wasm"] = "application/wasm";
+contentTypeProvider.Mappings[".br"] = "application/octet-stream";
+contentTypeProvider.Mappings[".gz"] = "application/octet-stream";
+
+app.UseDefaultFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    ContentTypeProvider = contentTypeProvider,
+    OnPrepareResponse = ctx =>
+    {
+        if (ctx.File.Name.EndsWith(".br", StringComparison.OrdinalIgnoreCase))
+        {
+            ctx.Context.Response.Headers.ContentEncoding = "br";
+        }
+        else if (ctx.File.Name.EndsWith(".gz", StringComparison.OrdinalIgnoreCase))
+        {
+            ctx.Context.Response.Headers.ContentEncoding = "gzip";
+        }
+    }
+});
 
 app.UseRouting();
 

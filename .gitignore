@@ -92,3 +92,6 @@ HiveGameAPI/appsettings.json
 HiveGameAPI/app.log
 /HiveGame.Client/setting.Production.config
 /HiveGameAPI/Properties
+TemplateData
+index.html
+Build
